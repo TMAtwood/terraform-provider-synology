@@ -1,6 +1,7 @@
 package container_test
 
 import (
+	"crypto/rand"
 	"fmt"
 	"testing"
 
@@ -8,36 +9,29 @@ import (
 	"github.com/synology-community/terraform-provider-synology/synology/acctest"
 )
 
-// Uses busybox, pulled on demand by Container Manager when create runs.
-// Prefers a small image so the test does not depend on platform-postgres.
-//
-// Create and list are verified against the live NAS via the go client probe.
-// Full TestCase destroy is skipped until SYNO.Docker.Container method=delete
-// accepts a parameter shape on this DSM (currently returns error 114 for every
-// shape tried, including the community Python client's). Manual cleanup of any
-// leftover `tfacc-*` containers is via the Container Manager UI.
 func TestAccContainerResource_basic(t *testing.T) {
-	t.Skip(
-		"DSM SYNO.Docker.Container delete returns 114 (error_invalid) for all known parameter shapes; create/list verified offline against the NAS",
-	)
-	name := "tfacc-ct-basic"
-	r.Test(t, r.TestCase{
-		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories(t),
-		Steps: []r.TestStep{
-			{
-				Config: fmt.Sprintf(`
+	name := "tofuacc-ct-" + rand.Text()[:10]
+	create := r.TestStep{
+		Config: fmt.Sprintf(`
 resource "synology_container" "test" {
   name          = %q
-  image         = "busybox:latest"
+  image         = "busybox:1.37"
   run_instantly = false
   network       = ["bridge"]
 }
 `, name),
-				Check: r.ComposeTestCheckFunc(
-					r.TestCheckResourceAttr("synology_container.test", "name", name),
-					r.TestCheckResourceAttr("synology_container.test", "image", "busybox:latest"),
-				),
-			},
+		Check: r.ComposeTestCheckFunc(
+			r.TestCheckResourceAttr("synology_container.test", "name", name),
+			r.TestCheckResourceAttr("synology_container.test", "image", "busybox:1.37"),
+		),
+	}
+	// Reusing the name also catches a delete that leaves the DSM profile behind.
+	r.Test(t, r.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories(t),
+		Steps: []r.TestStep{
+			create,
+			{Config: create.Config, Destroy: true},
+			create,
 		},
 	})
 }
