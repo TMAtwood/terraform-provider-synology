@@ -270,13 +270,17 @@ func (r *UserResource) Update(
 			!plan.CannotChangePass.IsUnknown() && !plan.CannotChangePass.ValueBool()},
 		{"password_never_expire", state.PasswdNeverExpire.ValueBool() &&
 			!plan.PasswdNeverExpire.IsUnknown() && !plan.PasswdNeverExpire.ValueBool()},
+		{"description", clearedString(state.Description, plan.Description)},
+		{"email", clearedString(state.Email, plan.Email)},
+		{"expire", clearedString(state.Expire, plan.Expire)},
 	} {
 		if f.cleared {
 			resp.Diagnostics.AddAttributeError(
 				path.Root(f.name),
 				"Setting cannot be cleared",
 				"The DSM client cannot send an empty or false value for "+f.name+
-					". Change it in DSM, then remove this resource from state and import it again.",
+					". Change it in DSM, then remove this resource from state and import it again. "+
+					"After import, applying password_wo_version resets the password.",
 			)
 		}
 	}
@@ -325,6 +329,11 @@ func (r *UserResource) Update(
 	}
 	plan.PasswordWO = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+}
+
+// clearedString reports a set value becoming empty or null.
+func clearedString(state, plan types.String) bool {
+	return state.ValueString() != "" && !plan.IsUnknown() && plan.ValueString() == ""
 }
 
 func (r *UserResource) Delete(

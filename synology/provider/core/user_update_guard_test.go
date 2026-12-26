@@ -26,6 +26,9 @@ func TestUserUpdateRejectsUnsendableClears(t *testing.T) {
 		Groups:            admins,
 		CannotChangePass:  types.BoolValue(true),
 		PasswdNeverExpire: types.BoolValue(true),
+		Description:       types.StringValue("d"),
+		Email:             types.StringValue("a@example.com"),
+		Expire:            types.StringValue("never"),
 	}
 
 	for name, change := range map[string]func(*UserResourceModel){
@@ -33,6 +36,9 @@ func TestUserUpdateRejectsUnsendableClears(t *testing.T) {
 		"groups emptied":         func(m *UserResourceModel) { m.Groups = none },
 		"cannot_change_password": func(m *UserResourceModel) { m.CannotChangePass = types.BoolValue(false) },
 		"password_never_expire":  func(m *UserResourceModel) { m.PasswdNeverExpire = types.BoolNull() },
+		"description emptied":    func(m *UserResourceModel) { m.Description = types.StringValue("") },
+		"email removed":          func(m *UserResourceModel) { m.Email = types.StringNull() },
+		"expire removed":         func(m *UserResourceModel) { m.Expire = types.StringNull() },
 	} {
 		t.Run(name, func(t *testing.T) {
 			client := &userModifier{}
