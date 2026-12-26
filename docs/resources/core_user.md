@@ -56,7 +56,7 @@ variable "initial_password" {
 - `groups` (Set of String) Group names the user belongs to. Membership is declared only on the user resource (not on `synology_core_group`).
 - `password_never_expire` (Boolean) When true, the password never expires.
 - `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Initial password (or rotation value). Never stored in state. Requires OpenTofu >= 1.11 write-only attribute support.
-- `password_wo_version` (Number) Increment to apply a new `password_wo` value (rotation). OpenTofu cannot diff write-only attributes, so this is the only rotation signal.
+- `password_wo_version` (Number) Increment to apply a new `password_wo` value (rotation). OpenTofu cannot diff write-only attributes, so this is the only rotation signal. After import, the first apply that sets this value resets the password.
 
 ### Read-Only
 

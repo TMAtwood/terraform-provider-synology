@@ -74,7 +74,8 @@ func (r *UserResource) Schema(
 			},
 			"password_wo_version": schema.Int32Attribute{
 				MarkdownDescription: "Increment to apply a new `password_wo` value (rotation). " +
-					"OpenTofu cannot diff write-only attributes, so this is the only rotation signal.",
+					"OpenTofu cannot diff write-only attributes, so this is the only rotation signal. " +
+					"After import, the first apply that sets this value resets the password.",
 				Optional: true,
 				PlanModifiers: []planmodifier.Int32{
 					int32planmodifier.UseStateForUnknown(),
@@ -253,6 +254,32 @@ func (r *UserResource) Update(
 
 	var config UserResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// The client marks these fields omitempty, so a cleared value never reaches
+	// DSM. Fail instead of recording a change that did not happen.
+	for _, f := range []struct {
+		name    string
+		cleared bool
+	}{
+		{"groups", len(state.Groups.Elements()) > 0 && !plan.Groups.IsUnknown() &&
+			len(plan.Groups.Elements()) == 0},
+		{"cannot_change_password", state.CannotChangePass.ValueBool() &&
+			!plan.CannotChangePass.IsUnknown() && !plan.CannotChangePass.ValueBool()},
+		{"password_never_expire", state.PasswdNeverExpire.ValueBool() &&
+			!plan.PasswdNeverExpire.IsUnknown() && !plan.PasswdNeverExpire.ValueBool()},
+	} {
+		if f.cleared {
+			resp.Diagnostics.AddAttributeError(
+				path.Root(f.name),
+				"Setting cannot be cleared",
+				"The DSM client cannot send an empty or false value for "+f.name+
+					". Change it in DSM, then remove this resource from state and import it again.",
+			)
+		}
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}

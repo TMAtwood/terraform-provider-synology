@@ -67,7 +67,9 @@ func (r *ShareResource) Schema(
 			},
 			"vol_path": schema.StringAttribute{
 				MarkdownDescription: "Volume path, e.g. `/volume1`. Changing this forces " +
-					"replacement — DSM does not move share data between volumes in place.",
+					"replacement — DSM does not move share data between volumes in place. " +
+					"Replacement deletes the share and all its files; consider " +
+					"`prevent_destroy`.",
 				Required: true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
@@ -157,6 +159,11 @@ func (r *ShareResource) Create(
 		resp.Diagnostics.AddError("Failed to create share", err.Error())
 		return
 	}
+
+	// Track the share now so a later failure does not orphan it.
+	created := plan
+	created.UUID = types.StringNull()
+	resp.Diagnostics.Append(resp.State.Set(ctx, &created)...)
 
 	// Create accepts a smaller shareinfo surface; apply full settings via set.
 	if err := r.client.ShareModify(ctx, core.ShareModifyRequest{

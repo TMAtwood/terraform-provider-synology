@@ -132,6 +132,11 @@ func (r *RegistryResource) Create(
 		return
 	}
 
+	// Track the registry now so a failed read back does not orphan it.
+	created := plan
+	created.Syno = types.BoolNull()
+	resp.Diagnostics.Append(resp.State.Set(ctx, &created)...)
+
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddError("Failed to read registry after create", err.Error())
 		return

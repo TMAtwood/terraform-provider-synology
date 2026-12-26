@@ -30,7 +30,7 @@ resource "synology_core_share" "scratch" {
 ### Required
 
 - `name` (String) Share name. Changing this forces replacement (rename is not implemented).
-- `vol_path` (String) Volume path, e.g. `/volume1`. Changing this forces replacement — DSM does not move share data between volumes in place.
+- `vol_path` (String) Volume path, e.g. `/volume1`. Changing this forces replacement — DSM does not move share data between volumes in place. Replacement deletes the share and all its files; consider `prevent_destroy`.
 
 ### Optional
 

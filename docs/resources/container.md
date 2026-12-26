@@ -35,7 +35,7 @@ resource "synology_container" "hello" {
 - `cmd` (String) Command string passed to the container.
 - `cpu_priority` (Number) CPU priority (DSM scale).
 - `enable_restart_policy` (Boolean) Enable Container Manager's restart policy.
-- `env` (Map of String) Environment variables as a string map.
+- `env` (Map of String, Sensitive) Environment variables as a string map.
 - `memory_limit` (Number) Memory limit in bytes (0 = unlimited).
 - `network` (List of String) Network names to attach (e.g. `bridge`).
 - `privileged` (Boolean) Run the container privileged.

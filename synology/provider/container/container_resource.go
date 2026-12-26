@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
@@ -19,10 +18,9 @@ import (
 	"github.com/synology-community/go-synology/pkg/api/docker"
 )
 
-var (
-	_ resource.Resource                = &ContainerResource{}
-	_ resource.ResourceWithImportState = &ContainerResource{}
-)
+// No ImportState: Read cannot rebuild a container profile, so the plan after an
+// import would replace (delete and recreate) the live container.
+var _ resource.Resource = &ContainerResource{}
 
 func NewContainerResource() resource.Resource {
 	return &ContainerResource{}
@@ -142,6 +140,7 @@ func (r *ContainerResource) Schema(
 			"env": schema.MapAttribute{
 				MarkdownDescription: "Environment variables as a string map.",
 				Optional:            true,
+				Sensitive:           true,
 				ElementType:         types.StringType,
 				PlanModifiers: []planmodifier.Map{
 					mapplanmodifier.RequiresReplace(),
@@ -342,12 +341,4 @@ func (r *ContainerResource) Delete(
 		// A missing container in the list does not prove its profile was removed.
 		resp.Diagnostics.AddError("Failed to delete container", err.Error())
 	}
-}
-
-func (r *ContainerResource) ImportState(
-	ctx context.Context,
-	req resource.ImportStateRequest,
-	resp *resource.ImportStateResponse,
-) {
-	resource.ImportStatePassthroughID(ctx, path.Root("name"), req, resp)
 }
